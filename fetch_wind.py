@@ -26,6 +26,23 @@ def get_last_timestamp(filepath):
             return rows[-1][0]
     return None
 
+import time
+from urllib.error import URLError
+
+
+def fetch_json_with_retry(url, headers, ctx, retries=3, timeout=30):
+    last_err = None
+    for attempt in range(1, retries + 1):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+                return json.loads(resp.read().decode("utf-8-sig"))
+        except (TimeoutError, URLError, ssl.SSLError) as exc:
+            last_err = exc
+            print(f"第 {attempt}/{retries} 次連線逾時或失敗：{exc}")
+            if attempt < retries:
+                time.sleep(3 * attempt)
+    raise last_err
 
 def main():
     ctx = ssl.create_default_context()
